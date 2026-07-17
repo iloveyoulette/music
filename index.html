@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merry Christmas, I Miss You</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:Arial, sans-serif; }
+        html, body {
+            background: #000000;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        /* ✅ PLAY BUTTON: BLUE-GREEN ANG PALIGID, BLUE ANG NASA LOOB */
+        #playBtn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 999;
+            background: rgba(32, 178, 170, 0.15);
+            color: #00BFFF;
+            border: 3px solid #20B2AA;
+            font-size: 2em;
+            font-weight: bold;
+            padding: 20px 60px;
+            border-radius: 50px;
+            cursor: pointer;
+            text-shadow: 0 0 12px #00BFFF;
+            box-shadow: 0 0 25px #20B2AA;
+            transition: all 0.3s ease;
+        }
+        #playBtn:hover {
+            background: #20B2AA;
+            color: #000000;
+        }
+
+        .lyrics-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            z-index: 10;
+            text-align: center;
+            display: none;
+        }
+        .line {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: rgba(255,255,255,0.20);
+            margin: 12px 0;
+            transition: all 0.4s ease;
+        }
+        .active {
+            color: #00BFFF;
+            text-shadow: 0 0 15px #00BFFF, 0 0 25px #1E90FF;
+            transform: scale(1.05);
+        }
+
+        /* ✅ FULL SCREEN NA WALANG KONTROL */
+        #arayVideo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 9999;
+            opacity: 0;
+            display: none;
+            transition: opacity 0.3s ease;
+            /* ✅ WALANG BUTTON, WALANG PWEDE PINDUTIN */
+            pointer-events: none;
+        }
+        #arayVideo.labas {
+            display: block;
+            opacity: 1;
+        }
+
+        #fireworks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+<button id="playBtn">▶ PLAY</button>
+
+<canvas id="fireworks"></canvas>
+<div class="lyrics-box" id="lyricsDisplay"></div>
+
+<!-- ✅ DITO MO ILAGAY ANG PANGALAN NG VIDEO MO -->
+<video id="music" src="video_music.mp4" preload="auto" playsinline style="display:none;"></video>
+<!-- ✅ WALANG CONTROLS, KUSANG TUMUTUGTOG LANG -->
+<video id="arayVideo" src="video.mp4" autoplay playsinline muted loop></video>
+
+<script>
+// MGA ORAS NG LYRICS NA INILAGAY MO
+const lyrics = [
+    { text: "Yeah, I miss you",            tagal: 4500 },
+    { text: "You know it's true",           tagal: 4500 },
+    { text: "So, what if I call",           tagal: 6000 },
+    { text: "And you pick up the phone?",   tagal: 4500 },
+    { text: "And I use this holiday",       tagal: 3200 },
+    { text: "To make my way to your ghost.", tagal: 3500 }
+];
+
+let currentLine = 0;
+let nagsimulaNa = false;
+const music = document.getElementById('music');
+const playBtn = document.getElementById('playBtn');
+const lyricsBox = document.querySelector('.lyrics-box');
+const arayVideo = document.getElementById('arayVideo');
+
+function showLyrics(){
+    const display = document.getElementById('lyricsDisplay');
+    display.innerHTML = lyrics.map((linya, index) => {
+        let klase = (index === currentLine) ? 'active' : 'line';
+        return `<div class="${klase}">${linya.text}</div>`;
+    }).join('');
+}
+
+function sunodNaLinya(){
+    currentLine++;
+    // ✅ PAG TAPOS NA — KUSA NA LILITAW AT TUTUGTOG ANG VIDEO
+    if(currentLine >= lyrics.length){
+        setTimeout(()=>{
+            music.pause();
+            lyricsBox.style.display = 'none';
+            arayVideo.classList.add('labas');
+            arayVideo.muted = false; // ✅ KUSA RIN MAGKAKARON NG TUNOG
+            arayVideo.play();        // ✅ SIGURADONG TUMUTUGTOG
+        }, lyrics[lyrics.length-1].tagal);
+        return;
+    }
+    showLyrics();
+    setTimeout(sunodNaLinya, lyrics[currentLine].tagal);
+}
+
+// PAG PININDOT ANG BUTTON
+playBtn.addEventListener('click', ()=>{
+    if(nagsimulaNa) return;
+    nagsimulaNa = true;
+    
+    playBtn.style.display = 'none';
+    lyricsBox.style.display = 'block';
+    music.play();
+    
+    showLyrics();
+    setTimeout(sunodNaLinya, lyrics[0].tagal);
+});
+
+// PAPUTOK: SIMPLE AT MALINAW LANG
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.addEventListener('resize', ()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+
+const colors = [
+    '#FF2222', '#FF4444',
+    '#20B2AA', '#48D1CC', '#00CED1', '#00BFFF',
+    '#FF69B4', '#FF1493',
+    '#FFD700', '#FFA500'
+];
+
+class Particle {
+    constructor(x,y){
+        this.x = x; this.y = y;
+        this.sx = (Math.random()-0.5)*10;
+        this.sy = (Math.random()-0.5)*10;
+        this.alpha = 1;
+        this.color = colors[Math.floor(Math.random()*colors.length)];
+        this.size = Math.random()*1.7 + 0.8;
+    }
+    update(){
+        this.x += this.sx; this.y += this.sy;
+        this.sy += 0.04;
+        this.sx *= 0.99;
+        this.sy *= 0.99;
+        this.alpha -= 0.005;
+    }
+    draw(){
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+}
+
+let rockets = [];
+let particles = [];
+
+function launchRocket(){
+    let x = Math.random()*canvas.width;
+    let y = canvas.height;
+    let targetY = Math.random()*canvas.height*0.35 + 80;
+    rockets.push({x,y,targetY,speed:7+Math.random()*4});
+}
+
+function animate(){
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    rockets.forEach((r,i)=>{
+        r.y -= r.speed;
+        ctx.fillStyle = '#FFD700';
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#FFD700';
+        ctx.beginPath(); ctx.arc(r.x,r.y,2,0,Math.PI*2); ctx.fill();
+        ctx.shadowBlur = 0;
+        
+        if(r.y <= r.targetY){
+            for(let n=0; n<70; n++) particles.push(new Particle(r.x,r.y));
+            rockets.splice(i,1);
+        }
+    });
+
+    particles.forEach((p,i)=>{
+        p.update(); p.draw();
+        if(p.alpha <= 0) particles.splice(i,1);
+    });
+
+    requestAnimationFrame(animate);
+}
+
+setInterval(launchRocket, 800 + Math.random()*700);
+animate();
+</script>
+
+</body>
+</html>
